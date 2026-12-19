@@ -1,0 +1,46 @@
+{
+  "defaults": {
+    "timeout_seconds": 15,
+    "max_attempts": 3,
+    "breaker": {
+      "failure_threshold": 3,
+      "cooldown_seconds": 60,
+      "quota_cooldown_seconds": 21600,
+      "backoff_max_seconds": 3600,
+      "half_open_probe_lease_seconds": 30
+    }
+  },
+  "services": [
+    {
+      "id": "exa-main",
+      "provider": "exa",
+      "weight": 50,
+      "max_concurrency": 2,
+      "credentials": {
+        "api_key": "${EXA_API_KEY_MAIN}"
+      },
+      "options": {
+        "type": "auto"
+      }
+    },
+    {
+      "id": "exa-backup",
+      "provider": "exa",
+      "weight": 30,
+      "credentials": {
+        "api_key": "${EXA_API_KEY_BACKUP}"
+      }
+    },
+    {
+      "id": "tavily-main",
+      "provider": "tavily",
+      "weight": 20,
+      "credentials": {
+        "api_key": "${TAVILY_API_KEY}"
+      },
+      "options": {
+        "search_depth": "basic"
+      }
+    }
+  ]
+}
