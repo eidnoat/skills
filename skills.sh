@@ -8,6 +8,7 @@ GITHUB_REPO="eidnoat/skills"
 DEFAULT_REF="main"
 
 TMP_DIR=""
+SRC_ROOT=""
 cleanup() {
   if [ -n "$TMP_DIR" ] && [ -d "$TMP_DIR" ]; then
     rm -rf -- "$TMP_DIR"
@@ -79,21 +80,24 @@ command_list() {
     esac
   done
   [ -n "$ref" ] || die "--ref must not be empty"
-  local src_root
-  src_root="$(clone_repo "$ref")"
+  clone_repo "$ref"
+  local src_root="$SRC_ROOT"
   list_cloned_skills "$src_root"
 }
 
 clone_repo() {
-  local ref="$1" url dest
+  local ref="$1" url dest err_file
   command -v git >/dev/null 2>&1 || die "git is required"
   TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/skills-pull.XXXXXX")"
   dest="$TMP_DIR/repo"
   url="https://github.com/${GITHUB_REPO}.git"
-  git clone --quiet --depth 1 --filter=blob:none --sparse \
-    --branch "$ref" "$url" "$dest" \
-    || die "failed to clone ${GITHUB_REPO}@${ref} from ${url}"
-  printf '%s\n' "$dest"
+  err_file="$TMP_DIR/clone.err"
+  if ! git clone --quiet --depth 1 --filter=blob:none --sparse \
+    --branch "$ref" "$url" "$dest" 2>"$err_file"; then
+    cat "$err_file" >&2 || true
+    die "failed to clone ${GITHUB_REPO}@${ref} from ${url}"
+  fi
+  SRC_ROOT="$dest"
 }
 
 list_cloned_skills() {
@@ -185,8 +189,8 @@ command_pull() {
   local dest_abs
   dest_abs="$(cd -- "$dest" && pwd -P)" || die "cannot resolve destination directory: $dest"
 
-  local src_root
-  src_root="$(clone_repo "$ref")"
+  clone_repo "$ref"
+  local src_root="$SRC_ROOT"
 
   local selected=()
   if [ "$all" -eq 1 ]; then
@@ -204,8 +208,11 @@ command_pull() {
     done
   fi
 
-  git -C "$src_root" sparse-checkout set --cone "${selected[@]}" \
-    || die "failed to check out selected skills from ${GITHUB_REPO}@${ref}"
+  local sparse_err="$TMP_DIR/sparse.err"
+  if ! git -C "$src_root" sparse-checkout set --cone "${selected[@]}" 2>"$sparse_err"; then
+    cat "$sparse_err" >&2 || true
+    die "failed to check out selected skills from ${GITHUB_REPO}@${ref}"
+  fi
 
   local target
   for name in "${selected[@]}"; do
