@@ -25,18 +25,18 @@ usage() {
   cat <<USAGE
 Usage:
   skills.sh list [--ref REF]
-  skills.sh pull NAME [NAME ...] [--dest DIR] [--force] [--ref REF]
-  skills.sh pull --all [--dest DIR] [--force] [--ref REF]
+  skills.sh pull NAME [NAME ...] [--output DIR] [--force] [--ref REF]
+  skills.sh pull --all [--output DIR] [--force] [--ref REF]
 
 Commands:
   list    Print skill names from github.com/${GITHUB_REPO} at REF
           (default: ${DEFAULT_REF}), one per line.
   pull    Clone github.com/${GITHUB_REPO} at REF (default: ${DEFAULT_REF}) and
-          copy the selected skills to <dest>/<name>.
-          The default destination is the current working directory.
+          copy the selected skills to <output>/<name>.
+          The default output directory is the current working directory.
 
 Options:
-  -d, --dest DIR   Destination directory (default: current directory).
+  -o, --output DIR  Output directory (default: current directory).
   -f, --force      Overwrite an existing destination skill directory.
       --all        Pull every skill in the repository.
       --ref REF    Git ref (branch or tag) to clone (default: ${DEFAULT_REF}).
@@ -123,12 +123,12 @@ command_pull() {
   while [ "$#" -gt 0 ]; do
     arg="$1"
     case "$arg" in
-      -d|--dest)
+      -o|--output)
         [ "$#" -ge 2 ] || die "$arg requires a directory"
         dest="$2"
         shift 2
         ;;
-      --dest=*|-d=*)
+      --output=*|-o=*)
         dest="${arg#*=}"
         shift
         ;;
